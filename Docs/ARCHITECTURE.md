@@ -51,6 +51,12 @@ StudioPatch.app ◄──reads─── runtime-status.json ◄──writes─�
 
 When the panel opens, it starts the registered LaunchAgent (`launchctl kickstart`, bootstrapping it if needed). It never spawns an unmanaged copy of the service when a LaunchAgent is registered. A process lock (`runtime.lock`) guarantees a single engine.
 
+### Automatic system sleep
+
+Before starting the engine, StudioPatchService sets Core Audio's process-local `kAudioHardwarePropertySleepingIsAllowed` to 1. This lets macOS enter idle sleep while the service keeps the physical devices running. A failed write is logged and leaves the default policy in place. The service never overrides the power settings of the Mac or the sleep policy of virtual-device clients. A client that opts into idle sleep must arrange its own protection for critical recording.
+
+To check on hardware, compare `pmset -g assertions` with the virtual device idle, during playback and input, and after each client stops. Check the owning PID in the `Created for PID` line. The service should have no hardware sleep assertions. With two default-policy clients, stopping one should leave the other's assertion in place. Check actual sleep and wake separately with unrelated blockers removed.
+
 ### Menu bar lifecycle
 
 `AppShell.swift` owns the regular AppKit application, one retained `NSHostingView` control-panel window and a settings window. It has a Dock icon, participates in ⌘Tab and uses native termination for Command-Q, the app menu and the Dock's Quit command. Closing the last window leaves the regular app running; clicking its Dock icon opens the same panel again.
